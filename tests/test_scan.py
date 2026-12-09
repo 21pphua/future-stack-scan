@@ -138,3 +138,37 @@ def test_full_pipeline_offline(tmp_path, monkeypatch):
     assert rows["GRW"]["upside_pct"] is not None
     assert (tmp_path / "forward" / "picks.csv").exists()
     assert s["counts"]
+
+
+def test_forward_extras_backfill_and_groups(tmp_path):
+    from fsscan.forward import backfill, evaluate, log_picks
+    picks = tmp_path / "forward" / "picks.csv"
+    picks.parent.mkdir(parents=True)
+    # an old-format log, written before the extra facts existed
+    pd.DataFrame({"date": ["2026-01-05"] * 2, "ticker": ["AAA", "BBB"], "status": ["Ready for research"] * 2,
+                  "data_score": [30, 31], "price": [10.0, 20.0], "spy_price": [500.0, 500.0]}).to_csv(picks, index=False)
+    snap = tmp_path / "history" / "2026-01-05"
+    snap.mkdir(parents=True)
+    pd.DataFrame({"ticker": ["AAA", "BBB", "CCC", "DDD", "EEE"], "eps_rev_90d": [-5.0, 4.0, 1.0, None, 2.0],
+                  "ret_6m_pct": [-40.0, 10.0, 5.0, 20.0, 30.0]}).to_csv(snap / "stocks.csv", index=False)
+    assert backfill(picks, tmp_path / "history") == 2
+    assert backfill(picks, tmp_path / "history") == 0            # second pass changes nothing
+    got = pd.read_csv(picks).set_index("ticker")
+    assert got.loc["AAA", "eps_rev_90d"] == -5.0 and str(got.loc["AAA", "rs_weak"]) == "True"
+    assert str(got.loc["BBB", "rs_weak"]) == "False"
+    # a new scan day appends with the extras already filled
+    rows = pd.DataFrame({"ticker": ["FFF", "GGG"], "status": ["Ready for research", "Near high"], "data_score": [33, 20],
+                         "price": [5.0, 6.0], "eps_rev_90d": [2.5, -1.0], "ret_6m_pct": [-30.0, 15.0]})
+    assert log_picks(picks, rows, 510.0, date(2026, 3, 2)) == 1
+    idx = pd.bdate_range("2026-01-01", periods=120)
+    def px(a, b):
+        v = np.linspace(a, b, len(idx))
+        return pd.DataFrame({"close": v, "adj_close": v}, index=idx)
+    out = evaluate(picks, {"AAA": px(10, 8), "BBB": px(20, 26), "FFF": px(5, 5)}, px(500, 520), date(2026, 4, 20))
+    by = {r["ticker"]: r for r in out["rows"]}
+    assert by["AAA"]["estimates"] == "falling" and by["AAA"]["v7_veto"] is True
+    assert by["BBB"]["estimates"] == "rising" and by["BBB"]["v7_veto"] is False
+    s = {(r["group"], r["horizon"]): r for r in out["summary"]}
+    assert s[("All picks", "1m")]["picks"] == 3 and s[("Estimates rising", "1m")]["picks"] == 2
+    assert s[("v7 veto: weak 6-month price and falling estimates", "1m")]["picks"] == 1
+    assert s[("Estimates falling", "3m")]["avg_vs_spy_pts"] < 0 < s[("Estimates rising", "3m")]["avg_vs_spy_pts"]
