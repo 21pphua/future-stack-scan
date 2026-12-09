@@ -32,12 +32,15 @@ jobs:
         env:
           SEC_USER_AGENT: ${{ secrets.SEC_USER_AGENT }}
           LIMIT: ${{ inputs.limit }}
+          PYTHONUNBUFFERED: "1"
         run: |
           if [ -n "$LIMIT" ]; then python -m fsscan.scan --limit "$LIMIT"; else python -m fsscan.scan; fi
+      - name: Dashboard files
+        run: python scripts/dashboard_files.py
       - name: Save results
         run: |
           git config user.name "future-stack-scan"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add results
+          git add results dashboard
           git diff --cached --quiet || git commit -m "Scan $(date -u +%F)"
           git push
