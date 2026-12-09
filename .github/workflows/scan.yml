@@ -9,6 +9,10 @@ on:
         description: "Quick test: scan only this many stocks (leave blank for a full scan)"
         required: false
         default: ""
+      budget:
+        description: "Companies to fetch numbers for this run (blank = 900)"
+        required: false
+        default: ""
 
 permissions:
   contents: write
@@ -30,8 +34,8 @@ jobs:
         run: python -m pytest -q
       - name: Scan
         env:
-          SEC_USER_AGENT: ${{ secrets.SEC_USER_AGENT }}
           LIMIT: ${{ inputs.limit }}
+          BUDGET: ${{ inputs.budget }}
           PYTHONUNBUFFERED: "1"
         run: |
           if [ -n "$LIMIT" ]; then python -m fsscan.scan --limit "$LIMIT"; else python -m fsscan.scan; fi
