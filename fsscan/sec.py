@@ -36,7 +36,7 @@ class Sec:
         self.cache = cache
         self.calls = 0
 
-    def get(self, url: str, tries: int = 4) -> dict | None:
+    def get(self, url: str, tries: int = 6) -> dict | None:
         import requests
 
         key = None
@@ -47,15 +47,19 @@ class Sec:
         for i in range(tries):
             time.sleep(self.pause)
             self.calls += 1
-            r = requests.get(url, headers={"User-Agent": self.ua, "Accept-Encoding": "gzip"}, timeout=60)
+            r = requests.get(url, headers={"User-Agent": self.ua, "Accept-Encoding": "gzip, deflate"}, timeout=60)
             if r.status_code == 404:
                 return None
             if r.status_code in (429, 500, 502, 503):
                 time.sleep(2 * (i + 1))
                 continue
             if r.status_code == 403:
-                body = " ".join(r.text.split())[:300]
-                raise PermissionError(f"SEC refused {url} (403) with User-Agent {self.ua!r}: {body}")
+                title = r.text.split("<title>")[-1].split("</title>")[0].strip() if "<title>" in r.text else r.text[:120]
+                if i < tries - 1:
+                    print(f"  SEC said '{title}' (403); waiting 70 s before retry {i + 1}")
+                    time.sleep(70)          # the SEC's short blocks last minutes; hammering makes them longer
+                    continue
+                raise PermissionError(f"SEC refused {url} (403) with User-Agent {self.ua!r}: {title}")
             r.raise_for_status()
             js = r.json()
             if key is not None:
