@@ -1,0 +1,9 @@
+{
+ "start": "2014-06-02",
+ "end": "2026-12-09",
+ "days": 3151,
+ "listed": 5585,
+ "received": 5585,
+ "kept": 4879,
+ "note": "Stocks listed today only; delisted stocks are missing (survivorship bias)."
+}
