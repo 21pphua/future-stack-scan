@@ -51,7 +51,7 @@ def run(limit: int | None = None, out: Path = ROOT / "results", today: date | No
     u = cfg["universe"]
     funnel = []
 
-    uni = sec.universe(u["exchanges"]).drop_duplicates("cik")
+    uni = sec.universe(u["exchanges"], ROOT / "config" / "company_tickers_exchange.json").drop_duplicates("cik")
     funnel.append(("Listed on Nasdaq or NYSE (SEC list)", len(uni)))
     if limit:
         uni = uni.head(limit)

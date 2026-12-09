@@ -53,6 +53,9 @@ class Sec:
             if r.status_code in (429, 500, 502, 503):
                 time.sleep(2 * (i + 1))
                 continue
+            if r.status_code == 403:
+                body = " ".join(r.text.split())[:300]
+                raise PermissionError(f"SEC refused {url} (403) with User-Agent {self.ua!r}: {body}")
             r.raise_for_status()
             js = r.json()
             if key is not None:
@@ -62,8 +65,14 @@ class Sec:
         raise RuntimeError(f"SEC request kept failing: {url}")
 
     # ----- universe -----
-    def universe(self, exchanges: list[str]) -> pd.DataFrame:
-        js = self.get(TICKERS_URL)
+    def universe(self, exchanges: list[str], fallback: Path | None = None) -> pd.DataFrame:
+        try:
+            js = self.get(TICKERS_URL)
+        except PermissionError:
+            if fallback is None or not fallback.exists():
+                raise
+            print(f"  SEC ticker list refused; using the saved copy {fallback.name}")
+            js = json.loads(fallback.read_text())
         df = pd.DataFrame(js["data"], columns=js["fields"])
         df = df[df["exchange"].isin(exchanges)].copy()
         df["ticker"] = df["ticker"].str.upper().str.replace(".", "-", regex=False)
