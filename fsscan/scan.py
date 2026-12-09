@@ -22,7 +22,7 @@ import pandas as pd
 import yaml
 
 from . import __version__, universe, yahoo
-from .forward import evaluate, log_picks
+from .forward import evaluate, log_picks, backfill
 from .gates import fear_low_gate, fundamentals_gate, next_report_estimate, radar_status, survival_gate, timing_gate
 from .prices import download, drop_unfinished_today
 from .score import DATA_MAX, REACHABLE_MAX, data_score
@@ -179,6 +179,7 @@ def run(limit: int | None = None, budget: int | None = None, out: Path = ROOT / 
     df.drop(columns=[c for c in df if c.endswith("_why")]).to_csv(hist / "stocks.csv", index=False)
 
     picks = out / "forward" / "picks.csv"
+    backfill(picks, out / "history")
     if not limit:
         summary["new_picks"] = log_picks(picks, df, summary["spy_price"], today)
     fwd = evaluate(picks, px, spy, today)
