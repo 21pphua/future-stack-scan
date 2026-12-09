@@ -34,6 +34,7 @@ def parse(nasdaq_txt: str, other_txt: str, exchanges: list[str]) -> pd.DataFrame
     df = df[~df["ticker"].str.contains(r"[\$\^=]", regex=True)]
     df = df[~df["name"].str.lower().str.contains(NOT_COMMON, regex=True)]
     df["ticker"] = df["ticker"].str.replace(".", "-", regex=False).str.strip()
+    df = df[df["ticker"] != ""]
     df["name"] = (df["name"].str.replace(r"\s+(American Depositary|Common Stock|Ordinary Shares|Class [A-Z] (Common|Ordinary)).*$", "", regex=True)
                   .str.replace(r"\s*-\s*$", "", regex=True).str.strip())
     return df.drop_duplicates("ticker").reset_index(drop=True)

@@ -49,17 +49,22 @@ def excluded(industry: str | None) -> bool:
 def industry_states(rows: pd.DataFrame, min_names: int = 8) -> pd.DataFrame:
     """One row per industry with medians and a state label.
 
+    Growth is compared with the prior quarter's when known, else last fiscal year's.
     Booming: growth speeding up, 5+ pts above the market, price strength in the top 30%.
     Growing: revenue growth 10%+ and 3+ pts above the market.
-    Cooling: growth slowed 3+ pts from the prior quarter, or strength in the bottom 30% while slowing.
+    Cooling: growth slowed 3+ pts, or strength in the bottom 30% while slowing.
     Cheap: median FCF yield in the top 30% of industries.
     Steady: none of these.
     """
     d = rows.copy()
+    ref = d["rev_q_yoy_prev"] if "rev_q_yoy_prev" in d else pd.Series(index=d.index, dtype=float)
+    if "rev_fy_growth" in d:
+        ref = pd.to_numeric(ref, errors="coerce").fillna(pd.to_numeric(d["rev_fy_growth"], errors="coerce"))
+    d["rev_ref"] = ref          # prior quarter's growth if known, else last fiscal year's
     mkt_growth = d["rev_q_yoy"].median()
     g = d.groupby("industry").agg(
         theme=("theme", "first"), names=("ticker", "count"),
-        rev_growth=("rev_q_yoy", "median"), rev_growth_prev=("rev_q_yoy_prev", "median"),
+        rev_growth=("rev_q_yoy", "median"), rev_growth_prev=("rev_ref", "median"),
         ret_6m=("ret_6m_pct", "median"), off_high=("off_high_pct", "median"),
         fcf_yield=("fcf_yield_pct", "median"), data_score=("data_score", "median"),
         radar=("in_band", "sum"), ready=("status", lambda s: int((s == "Ready for research").sum())),
