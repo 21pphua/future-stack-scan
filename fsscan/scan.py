@@ -1,10 +1,12 @@
 """Run the v7 market scan.
 
-    python -m fsscan.scan                 # full scan
-    python -m fsscan.scan --limit 300     # quick test on the 300 largest filers
+    python -m fsscan.scan                      # full scan
+    python -m fsscan.scan --limit 150          # quick test on 150 of the most traded stocks
+    python -m fsscan.scan --budget 1500        # fetch more company numbers this run
 
 Writes results/latest/{stocks,sectors,summary,forward}.json, a dated CSV in
-results/history/, and (full scans only) the forward-test picks log.
+results/history/, the company-numbers cache, and (full scans only) the
+forward-test picks log.
 """
 
 from __future__ import annotations
@@ -12,20 +14,19 @@ from __future__ import annotations
 import argparse
 import json
 import math
+import os
 from datetime import date
 from pathlib import Path
 
 import pandas as pd
 import yaml
 
-from . import __version__
+from . import __version__, universe, yahoo
 from .forward import evaluate, log_picks
-from .fundamentals import annual_year_for, company_metrics, pull_frames
 from .gates import fear_low_gate, fundamentals_gate, next_report_estimate, radar_status, survival_gate, timing_gate
 from .prices import download, drop_unfinished_today
 from .score import DATA_MAX, REACHABLE_MAX, data_score
-from .sec import Sec, filing_info, latest_complete_quarter
-from .sectors import AI_BUILDOUT, classify, industry_states
+from .sectors import AI_BUILDOUT, classify, excluded, industry_states
 from .status import Status
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -39,30 +40,19 @@ def _clean(v):
     return v
 
 
-def _excluded_sic(sic, ranges):
-    return sic is not None and any(lo <= sic <= hi for lo, hi in ranges)
-
-
-def run(limit: int | None = None, out: Path = ROOT / "results", today: date | None = None,
-        cache: Path | None = None, log=print) -> dict:
+def run(limit: int | None = None, budget: int | None = None, out: Path = ROOT / "results",
+        today: date | None = None, log=print) -> dict:
     cfg = yaml.safe_load((ROOT / "config" / "scanner.yaml").read_text())
     today = today or pd.Timestamp.now(tz="America/New_York").date()
-    sec = Sec(cfg["sec"]["user_agent"], cfg["sec"]["pause_seconds"], cache)
-    u = cfg["universe"]
+    u, ycfg = cfg["universe"], cfg["yahoo"]
+    budget = budget or int(os.environ.get("BUDGET") or ycfg["budget_per_run"])
     funnel = []
 
-    uni = sec.universe(u["exchanges"], ROOT / "config" / "company_tickers_exchange.json").drop_duplicates("cik")
-    funnel.append(("Listed on Nasdaq or NYSE (SEC list)", len(uni)))
+    uni = universe.download(u["exchanges"])
+    funnel.append(("Common stocks listed on Nasdaq or NYSE", len(uni)))
     if limit:
-        uni = uni.head(limit)
-        funnel.append((f"Quick test: first {limit}", len(uni)))
-
-    y, q = latest_complete_quarter(today)
-    log(f"Quarter CY{y}Q{q}; pulling SEC frames")
-    fr = pull_frames(sec, y, q, cfg["sec"]["quarters_back"], annual_year_for(today), log)
-    fund = {int(c): m for c in uni["cik"] if (m := company_metrics(int(c), fr)) is not None}
-    uni = uni[uni["cik"].isin(fund)]
-    funnel.append(("US GAAP quarterly revenue on file", len(uni)))
+        uni = uni.sample(n=min(len(uni), limit * 6), random_state=7)
+        funnel.append((f"Quick test: random {len(uni)} for prices", len(uni)))
 
     log(f"Downloading prices for {len(uni)} stocks")
     px = download(list(uni["ticker"]) + ["SPY"], log=log)
@@ -78,55 +68,66 @@ def run(limit: int | None = None, out: Path = ROOT / "results", today: date | No
         d = px.get(s["ticker"])
         if d is None or len(d) < 60:
             continue
-        c = {"ticker": s["ticker"], "name": s["name"], "exchange": s["exchange"], "cik": int(s["cik"])}
-        c.update(fund[int(s["cik"])])
+        c = {"ticker": s["ticker"], "name": s["name"], "exchange": s["exchange"]}
         c.update(price_facts(d, cfg, spy_ret))
-        c["mcap_b"] = None if not c.get("shares") else c["price"] * c["shares"] / 1e9
         rows.append(c)
-    funnel.append(("Prices found", len(rows)))
+    funnel.append(("Prices found (60+ trading days)", len(rows)))
     rows = [c for c in rows if c["price"] >= u["min_price"]]
     funnel.append((f"Price ${u['min_price']:.0f}+", len(rows)))
     rows = [c for c in rows if (c["adv_m"] or 0) >= u["min_dollar_volume_m"]]
     funnel.append((f"Trades ${u['min_dollar_volume_m']:.0f}M+ a day", len(rows)))
-    rows = [c for c in rows if c["mcap_b"] is not None and c["mcap_b"] >= u["min_market_cap_b"]]
-    funnel.append((f"Market cap ${u['min_market_cap_b'] * 1000:.0f}M+", len(rows)))
+    rows.sort(key=lambda c: -(c["adv_m"] or 0))
+    if limit:
+        rows = rows[:limit]
+        funnel.append((f"Quick test: {limit} most traded", len(rows)))
 
-    log(f"Reading SEC company records for {len(rows)} stocks")
+    cache_path = out / "cache" / "fundamentals.json"
+    cache = yahoo.refresh(cache_path, [c["ticker"] for c in rows], today, ycfg["refresh_days"], budget, ycfg["pause_seconds"], log)
+    have = [c for c in rows if c["ticker"] in cache]
+    missing = len(rows) - len(have)
+    funnel.append(("Company numbers on hand" + (f" ({missing} still to fetch)" if missing else ""), len(have)))
+
     kept = []
-    for i, c in enumerate(rows):
-        info = filing_info(sec.submissions(c["cik"]))
-        c.update(info)
-        if _excluded_sic(c.get("sic"), u["exclude_sic"]):
+    for c in have:
+        m = yahoo.metrics(cache[c["ticker"]])
+        if m.get("quote_type") not in (None, "EQUITY"):
             continue
-        if any(x in (c.get("country") or "") for x in u["exclude_countries"]):
-            continue
+        c.update(m)
+        c["mcap_b"] = None if not c.get("shares") else c["price"] * c["shares"] / 1e9
         kept.append(c)
-        if i % 500 == 0:
-            log(f"  {i}/{len(rows)} records")
-    rows = kept
-    funnel.append(("Not a bank, insurer, REIT, SPAC or China/HK company", len(rows)))
+    rows = [c for c in kept if c["mcap_b"] is not None and c["mcap_b"] >= u["min_market_cap_b"]]
+    funnel.append((f"Market value ${u['min_market_cap_b'] * 1000:.0f}M+", len(rows)))
+    rows = [c for c in rows if not excluded(c.get("yahoo_industry"))
+            and not any(x in (c.get("country") or "") for x in u["exclude_countries"])]
+    funnel.append(("Not a bank, insurance carrier, REIT, SPAC or China/HK company", len(rows)))
 
-    fy = [c["fcf"] / (c["mcap_b"] * 1e9) * 100 if c.get("fcf") is not None and c["mcap_b"] else None for c in rows]
+    fy = [c["fcf"] / (c["mcap_b"] * 1e9) * 100 if c.get("fcf") is not None and c["mcap_b"] and c.get("same_currency") else None
+          for c in rows]
     ranks = pd.Series(fy, dtype=float).rank(pct=True) * 100
+    lo, hi = cfg["radar"]["off_high_band_pct"]
     out_rows = []
     for c, y_, r in zip(rows, fy, ranks):
         c["fcf_yield_pct"] = y_
         c["fcf_yield_pctile"] = None if pd.isna(r) else float(r)
-        c["industry"], c["theme"] = classify(c.get("sic"))
+        c["industry"], c["theme"] = classify(c.get("yahoo_industry"), c.get("sector"))
         c["ai_buildout"] = c["industry"] in AI_BUILDOUT
-        nxt = next_report_estimate(c.get("last_periodic_filing"), today)
+        if c.get("target_mean") and (c.get("n_analysts") or 0) >= 3:
+            c["upside_pct"] = (c["target_mean"] / c["price"] - 1) * 100
+        last = None
+        if c.get("earnings_ts"):
+            last = pd.Timestamp(int(c["earnings_ts"]), unit="s").date().isoformat()
+        nxt = next_report_estimate(last, today)
         c["next_report_est"] = None if nxt is None else nxt.isoformat()
         score, parts = data_score(c)
         gates = [fundamentals_gate(c, cfg["gates"]["fundamentals_improving_min"]),
-                 survival_gate(c, cfg["gates"]["survival_max_net_debt_ebitda"], c.get("sic")),
+                 survival_gate(c, cfg["gates"]["survival_max_net_debt_ebitda"], c.get("sector")),
                  timing_gate(c, cfg, today),
                  fear_low_gate(c, cfg["radar"]["fear_low_min_atr"])]
         status, why = radar_status(c, gates, cfg)
-        lo, hi = cfg["radar"]["off_high_band_pct"]
         lev = c.get("nd_ebitda")
         row = {
-            "ticker": c["ticker"], "name": c["name"], "exchange": c["exchange"], "industry": c["industry"],
-            "theme": c["theme"], "ai_buildout": c["ai_buildout"], "sic": c.get("sic"),
+            "ticker": c["ticker"], "name": c["name"], "exchange": c["exchange"], "sector": c.get("sector"),
+            "industry": c["industry"], "theme": c["theme"], "ai_buildout": c["ai_buildout"],
             "price": c["price"], "price_date": c["price_date"], "mcap_b": c["mcap_b"], "adv_m": c["adv_m"],
             "off_high_pct": c["off_high_pct"], "high_52w": c["high_52w"],
             "ret_1m_pct": c["ret_1m_pct"], "ret_6m_pct": c["ret_6m_pct"], "ret_12m_pct": c["ret_12m_pct"],
@@ -134,12 +135,13 @@ def run(limit: int | None = None, out: Path = ROOT / "results", today: date | No
             "stabilized": c["stabilized"], "fear_start": c["fear_start"], "fear_low": c["fear_low"],
             "fear_low_date": c["fear_low_date"], "fear_low_dist_atr": c["fear_low_dist_atr"], "beta": c["beta"],
             "latest_quarter": c["latest_quarter"], "rev_q_yoy": c["rev_q_yoy"], "rev_q_yoy_prev": c["rev_q_yoy_prev"],
-            "rev_ttm_growth": c["rev_ttm_growth"], "rev_ttm_b": None if c["rev_ttm"] is None else c["rev_ttm"] / 1e9,
+            "rev_ttm_growth": c["rev_ttm_growth"], "rev_ttm_b": None if not c.get("rev_ttm") else c["rev_ttm"] / 1e9,
             "gm": c["gm"], "gm_delta": None if c["gm"] is None or c["gm_prev"] is None else c["gm"] - c["gm_prev"],
             "om": c["om"], "om_delta": None if c["om"] is None or c["om_prev"] is None else c["om"] - c["om_prev"],
             "fcf_margin": c["fcf_margin"], "fcf_yield_pct": y_, "net_cash": c["net_debt"] is not None and c["net_debt"] <= 0,
             "nd_ebitda": None if lev is None or lev == float("inf") else lev, "share_growth": c["share_growth"],
-            "next_report_est": c["next_report_est"],
+            "upside_pct": c.get("upside_pct"), "eps_rev_90d": c.get("eps_rev_90d"),
+            "next_report_est": c["next_report_est"], "numbers_fetched": c.get("fetched"),
             "data_score": score, **{f"s_{k}": v[0] for k, v in parts.items()},
             "score_why": " | ".join(f"{k}: {v[1]}" for k, v in parts.items()),
             **{f"gate_{g.name}": g.status.value for g in gates},
@@ -151,11 +153,12 @@ def run(limit: int | None = None, out: Path = ROOT / "results", today: date | No
 
     df = pd.DataFrame(out_rows).sort_values(["data_score", "mcap_b"], ascending=False)
     sectors = industry_states(df)
-    ready = df[df["status"] == "Ready for research"]
+    quarters = [x for x in df["latest_quarter"] if isinstance(x, str)]
     summary = {
         "generated": pd.Timestamp.now(tz="UTC").isoformat(timespec="seconds"),
-        "scan_date": today.isoformat(), "price_date": max(df["price_date"]), "quarter": f"CY{y}Q{q}",
-        "version": __version__, "quick_test": bool(limit), "sec_calls": sec.calls,
+        "scan_date": today.isoformat(), "price_date": max(df["price_date"]),
+        "quarter": pd.Series(quarters).mode().iloc[0] if quarters else None,
+        "version": __version__, "quick_test": bool(limit), "still_to_fetch": missing,
         "data_max": DATA_MAX, "data_reachable_max": REACHABLE_MAX,
         "funnel": [{"step": s, "stocks": n} for s, n in funnel],
         "counts": df["status"].value_counts().to_dict(),
@@ -164,14 +167,13 @@ def run(limit: int | None = None, out: Path = ROOT / "results", today: date | No
 
     latest = out / "latest"
     latest.mkdir(parents=True, exist_ok=True)
-    note = f"Future-Stack v7 scan {today} (prices {summary['price_date']}, fundamentals through {summary['quarter']})"
+    note = f"Future-Stack v7 scan {today} (prices {summary['price_date']})"
     (latest / "stocks.json").write_text(json.dumps({"rows": df.to_dict("records"), "meta": [{"label": "Source", "value": note}]}))
     srows = [{k: _clean(v) for k, v in r.items()} for r in sectors.to_dict("records")]
     (latest / "sectors.json").write_text(json.dumps({"rows": srows, "meta": [{"label": "Source", "value": note}]}))
-    (latest / "summary.json").write_text(json.dumps(summary, indent=1))
     hist = out / "history" / today.isoformat()
     hist.mkdir(parents=True, exist_ok=True)
-    df.drop(columns=["score_why"] + [c for c in df if c.endswith("_why")]).to_csv(hist / "stocks.csv", index=False)
+    df.drop(columns=[c for c in df if c.endswith("_why")]).to_csv(hist / "stocks.csv", index=False)
 
     picks = out / "forward" / "picks.csv"
     if not limit:
@@ -179,16 +181,18 @@ def run(limit: int | None = None, out: Path = ROOT / "results", today: date | No
     fwd = evaluate(picks, px, spy, today)
     (latest / "forward.json").write_text(json.dumps(fwd))
     (latest / "summary.json").write_text(json.dumps(summary, indent=1))
-    log(f"Done: {len(df)} stocks, {len(ready)} ready for research, {sec.calls} SEC calls")
+    ready = int((df["status"] == "Ready for research").sum())
+    log(f"Done: {len(df)} stocks, {ready} ready for research, {missing} still waiting for company numbers")
     return summary
 
 
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--limit", type=int, default=None)
+    ap.add_argument("--budget", type=int, default=None)
     ap.add_argument("--out", type=Path, default=ROOT / "results")
     args = ap.parse_args()
-    run(limit=args.limit, out=args.out)
+    run(limit=args.limit, budget=args.budget, out=args.out)
 
 
 if __name__ == "__main__":

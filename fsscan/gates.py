@@ -34,8 +34,8 @@ def fundamentals_gate(c: dict, need: int) -> GateResult:
     return GateResult("fundamentals", Status.FAIL, f"{yes} of 4 improving (need {need})", {"detail": detail})
 
 
-def survival_gate(c: dict, max_lev: float, sic: int | None) -> GateResult:
-    if sic is not None and 6200 <= sic <= 6799:
+def survival_gate(c: dict, max_lev: float, sector: str | None) -> GateResult:
+    if sector in ("Financial Services", "Real Estate"):
         return GateResult("survival", Status.UNKNOWN, "Financial company: its survival test isn't defined yet")
     fcf, lev = c.get("fcf"), c.get("nd_ebitda")
     if fcf is None:
@@ -52,11 +52,11 @@ def survival_gate(c: dict, max_lev: float, sic: int | None) -> GateResult:
     return GateResult("survival", Status.PASS, f"Positive FCF, net debt {lev:.1f}x EBITDA")
 
 
-def next_report_estimate(last_filing: str | None, today: date) -> date | None:
-    """Rough next report date: last 10-Q/10-K filing plus 91 days, rolled forward."""
-    if not last_filing:
+def next_report_estimate(last_report: str | None, today: date) -> date | None:
+    """Next report date: Yahoo's date if it is still ahead, else that date plus 91 days, rolled forward."""
+    if not last_report:
         return None
-    d = pd.Timestamp(last_filing)
+    d = pd.Timestamp(last_report)
     while d.date() < today:
         d += pd.Timedelta(days=91)
     return d.date()

@@ -1,74 +1,49 @@
-"""SIC codes -> industries -> themes, and a state label for each industry.
+"""Yahoo industries -> themes, and a state label for each industry.
 
-SIC codes are coarse (an AI chip maker and a power-chip maker share 3674), so
-the industry is a starting point for research, not a verdict.
+Industries are Yahoo Finance's (about 145). They are a starting point for
+research, not a verdict.
 """
 
 from __future__ import annotations
 
 import pandas as pd
 
-# (first SIC, last SIC, industry, theme). First match wins.
-SIC_MAP = [
-    (3674, 3674, "Semiconductors", "AI & semiconductors"),
-    (3559, 3559, "Chip equipment", "AI & semiconductors"),
-    (3670, 3679, "Electronic components", "AI & semiconductors"),
-    (3570, 3579, "Computers & networking gear", "AI & semiconductors"),
-    (3661, 3669, "Communications equipment", "AI & semiconductors"),
-    (7370, 7379, "Software & IT services", "Software & internet"),
-    (7389, 7389, "Business services", "Industrials"),
-    (4813, 4899, "Telecom & media", "Communications"),
-    (2833, 2836, "Pharma & biotech", "Healthcare"),
-    (3841, 3851, "Medical devices", "Healthcare"),
-    (8000, 8099, "Health services", "Healthcare"),
-    (8731, 8734, "Research & testing labs", "Healthcare"),
-    (5047, 5047, "Medical distribution", "Healthcare"),
-    (3810, 3812, "Defense electronics", "Aerospace & defense"),
-    (3720, 3729, "Aerospace", "Aerospace & defense"),
-    (3760, 3769, "Missiles & space", "Aerospace & defense"),
-    (3600, 3629, "Electrical equipment", "Power & electrification"),
-    (3690, 3699, "Electrical equipment", "Power & electrification"),
-    (4900, 4991, "Utilities", "Power & electrification"),
-    (1600, 1799, "Construction & engineering", "Power & electrification"),
-    (1300, 1389, "Oil & gas", "Materials & energy"),
-    (1000, 1499, "Mining", "Materials & energy"),
-    (2900, 2999, "Refining", "Materials & energy"),
-    (2800, 2899, "Chemicals", "Materials & energy"),
-    (3300, 3399, "Metals", "Materials & energy"),
-    (3500, 3569, "Machinery", "Industrials"),
-    (3580, 3599, "Machinery", "Industrials"),
-    (3820, 3829, "Instruments", "Industrials"),
-    (3700, 3719, "Autos & parts", "Consumer"),
-    (4000, 4799, "Transport & logistics", "Industrials"),
-    (5000, 5199, "Wholesale", "Industrials"),
-    (5800, 5899, "Restaurants", "Consumer"),
-    (5200, 5999, "Retail", "Consumer"),
-    (2000, 2199, "Food & beverage", "Consumer"),
-    (2300, 2399, "Apparel", "Consumer"),
-    (7000, 7099, "Hotels & leisure", "Consumer"),
-    (7800, 7999, "Entertainment", "Consumer"),
-    (6200, 6299, "Asset managers & brokers", "Financials"),
-    (6500, 6599, "Real estate services", "Financials"),
-    (6400, 6499, "Insurance brokers", "Financials"),
-    (6700, 6799, "Holding companies", "Financials"),
-    (8700, 8799, "Professional services", "Industrials"),
-    (2400, 2799, "Paper, packaging & print", "Materials & energy"),
-    (3000, 3299, "Plastics, glass & building products", "Industrials"),
-    (3400, 3499, "Metal products", "Industrials"),
-    (3900, 3999, "Other manufacturing", "Consumer"),
-]
-
-AI_BUILDOUT = {"Semiconductors", "Chip equipment", "Electronic components", "Computers & networking gear",
-               "Communications equipment", "Electrical equipment", "Utilities", "Construction & engineering"}
+THEME_BY_INDUSTRY = {
+    "Semiconductors": "AI & semiconductors", "Semiconductor Equipment & Materials": "AI & semiconductors",
+    "Computer Hardware": "AI & semiconductors", "Communication Equipment": "AI & semiconductors",
+    "Electronic Components": "AI & semiconductors",
+    "Software - Application": "Software & internet", "Software - Infrastructure": "Software & internet",
+    "Information Technology Services": "Software & internet", "Internet Content & Information": "Software & internet",
+    "Electronic Gaming & Multimedia": "Software & internet",
+    "Utilities - Regulated Electric": "Power & electrification", "Utilities - Independent Power Producers": "Power & electrification",
+    "Utilities - Renewable": "Power & electrification", "Utilities - Diversified": "Power & electrification",
+    "Electrical Equipment & Parts": "Power & electrification", "Engineering & Construction": "Power & electrification",
+    "Solar": "Power & electrification", "Uranium": "Power & electrification",
+    "Aerospace & Defense": "Aerospace & defense",
+}
+THEME_BY_SECTOR = {
+    "Technology": "Technology", "Communication Services": "Communications", "Consumer Cyclical": "Consumer",
+    "Consumer Defensive": "Consumer", "Industrials": "Industrials", "Basic Materials": "Materials & energy",
+    "Energy": "Materials & energy", "Utilities": "Power & electrification", "Financial Services": "Financials",
+    "Real Estate": "Real estate", "Healthcare": "Healthcare",
+}
+AI_BUILDOUT = {"Semiconductors", "Semiconductor Equipment & Materials", "Computer Hardware", "Communication Equipment",
+               "Electronic Components", "Electrical Equipment & Parts", "Utilities - Regulated Electric",
+               "Utilities - Independent Power Producers", "Engineering & Construction"}
+EXCLUDED_INDUSTRIES = {"Banks - Diversified", "Banks - Regional", "Insurance - Life", "Insurance - Property & Casualty",
+                       "Insurance - Diversified", "Insurance - Reinsurance", "Insurance - Specialty", "Shell Companies",
+                       "Mortgage Finance"}
 
 
-def classify(sic: int | None) -> tuple[str, str]:
-    if sic is None:
-        return "Unclassified", "Other"
-    for lo, hi, ind, theme in SIC_MAP:
-        if lo <= sic <= hi:
-            return ind, theme
-    return "Other", "Other"
+def classify(industry: str | None, sector: str | None) -> tuple[str, str]:
+    if not industry:
+        return "Unclassified", THEME_BY_SECTOR.get(sector or "", "Other")
+    return industry, THEME_BY_INDUSTRY.get(industry) or THEME_BY_SECTOR.get(sector or "", "Other")
+
+
+def excluded(industry: str | None) -> bool:
+    """Banks, insurance carriers, REITs, mortgage lenders and SPACs."""
+    return bool(industry) and (industry in EXCLUDED_INDUSTRIES or industry.startswith("REIT"))
 
 
 def industry_states(rows: pd.DataFrame, min_names: int = 8) -> pd.DataFrame:
