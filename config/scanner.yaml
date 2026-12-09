@@ -1,0 +1,42 @@
+# Future-Stack v7 scanner settings. Thresholds come from the v6.0/v6.1 rules.
+# Change one thing at a time, and log why.
+
+version: "7.0-scan"
+
+universe:
+  exchanges: [Nasdaq, NYSE]
+  min_price: 3.0
+  min_dollar_volume_m: 2.0          # 20-day average, $ millions
+  min_market_cap_b: 0.3             # $ billions; no maximum
+  exclude_sic:                      # banks, credit, insurance carriers, REITs, blank checks
+    - [6000, 6199]
+    - [6300, 6399]
+    - [6770, 6770]
+    - [6798, 6798]
+  exclude_countries: [CHINA, HONG KONG, MACAU]
+
+sec:
+  user_agent: "Future-Stack scan 21pphua@users.noreply.github.com"   # override with SEC_USER_AGENT
+  quarters_back: 9                  # quarterly frames to pull (gives 5 year-over-year points)
+  pause_seconds: 0.12               # stays under the SEC's 10 requests per second
+
+radar:                              # v6 Rebounder band and timing
+  off_high_band_pct: [20, 50]
+  fear_start_drop_pct: 20           # proposed fear event: first close 20% under the 52-week high
+  stabilized_no_new_low_days: 10
+  stabilized_above_sma_days: 20
+  fear_low_min_atr: 1.0             # v6.1: wait if the close is within 1x ATR(14) of the fear low
+  max_one_month_gain_pct: 30        # chase block
+  earnings_blackout_days: 14
+
+gates:
+  fundamentals_improving_min: 2     # of 4 (guidance is unknown from free data)
+  survival_max_net_debt_ebitda: 3.0
+
+score:
+  data_max: 47
+  buy_min_total: 76                 # data + judgment, used by the dashboard
+  watch_band: [72, 75]
+
+output:
+  top_n: 25
