@@ -1,11 +1,11 @@
 {
- "generated": "2026-12-09T16:32:09+00:00",
+ "generated": "2026-12-09T17:23:48+00:00",
  "scan_date": "2026-12-09",
  "price_date": "2026-12-08",
  "quarter": "2026-09-30",
  "version": "7.0-scan",
- "quick_test": true,
- "still_to_fetch": 0,
+ "quick_test": false,
+ "still_to_fetch": 1164,
  "data_max": 47,
  "data_reachable_max": 47,
  "funnel": [
@@ -14,44 +14,37 @@
    "stocks": 5586
   },
   {
-   "step": "Quick test: random 360 for prices",
-   "stocks": 360
-  },
-  {
    "step": "Prices found (60+ trading days)",
-   "stocks": 358
+   "stocks": 5524
   },
   {
    "step": "Price $3+",
-   "stocks": 274
+   "stocks": 4270
   },
   {
    "step": "Trades $2M+ a day",
-   "stocks": 219
+   "stocks": 3224
   },
   {
-   "step": "Quick test: 60 most traded",
-   "stocks": 60
-  },
-  {
-   "step": "Company numbers on hand",
-   "stocks": 60
+   "step": "Company numbers on hand (1164 still to fetch)",
+   "stocks": 2060
   },
   {
    "step": "Market value $300M+",
-   "stocks": 60
+   "stocks": 2053
   },
   {
    "step": "Not a bank, insurance carrier, REIT, SPAC or China/HK company",
-   "stocks": 54
+   "stocks": 1764
   }
  ],
  "counts": {
-  "Near high": 27,
-  "Too far down": 10,
-  "Ready for research": 8,
-  "Fails data gates": 5,
-  "Wait for price": 4
+  "Near high": 843,
+  "Ready for research": 295,
+  "Fails data gates": 287,
+  "Too far down": 252,
+  "Wait for price": 87
  },
- "spy_price": 724.3599853515625
+ "spy_price": 724.3599853515625,
+ "new_picks": 295
 }
