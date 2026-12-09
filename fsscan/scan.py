@@ -93,6 +93,8 @@ def run(limit: int | None = None, budget: int | None = None, out: Path = ROOT / 
         if m.get("quote_type") not in (None, "EQUITY"):
             continue
         c.update(m)
+        if m.get("long_name"):
+            c["name"] = m["long_name"]
         c["mcap_b"] = None if not c.get("shares") else c["price"] * c["shares"] / 1e9
         kept.append(c)
     rows = [c for c in kept if c["mcap_b"] is not None and c["mcap_b"] >= u["min_market_cap_b"]]
@@ -135,7 +137,7 @@ def run(limit: int | None = None, budget: int | None = None, out: Path = ROOT / 
             "stabilized": c["stabilized"], "fear_start": c["fear_start"], "fear_low": c["fear_low"],
             "fear_low_date": c["fear_low_date"], "fear_low_dist_atr": c["fear_low_dist_atr"], "beta": c["beta"],
             "latest_quarter": c["latest_quarter"], "rev_q_yoy": c["rev_q_yoy"], "rev_q_yoy_prev": c["rev_q_yoy_prev"],
-            "rev_ttm_growth": c["rev_ttm_growth"], "rev_ttm_b": None if not c.get("rev_ttm") else c["rev_ttm"] / 1e9,
+            "rev_ttm_growth": c["rev_ttm_growth"], "rev_fy_growth": c.get("rev_fy_growth"), "rev_ttm_b": None if not c.get("rev_ttm") else c["rev_ttm"] / 1e9,
             "gm": c["gm"], "gm_delta": None if c["gm"] is None or c["gm_prev"] is None else c["gm"] - c["gm_prev"],
             "om": c["om"], "om_delta": None if c["om"] is None or c["om_prev"] is None else c["om"] - c["om_prev"],
             "fcf_margin": c["fcf_margin"], "fcf_yield_pct": y_, "net_cash": c["net_debt"] is not None and c["net_debt"] <= 0,
@@ -168,9 +170,10 @@ def run(limit: int | None = None, budget: int | None = None, out: Path = ROOT / 
     latest = out / "latest"
     latest.mkdir(parents=True, exist_ok=True)
     note = f"Future-Stack v7 scan {today} (prices {summary['price_date']})"
-    (latest / "stocks.json").write_text(json.dumps({"rows": df.to_dict("records"), "meta": [{"label": "Source", "value": note}]}))
+    records = [{k: _clean(v) for k, v in r.items()} for r in df.to_dict("records")]     # NaN -> null
+    (latest / "stocks.json").write_text(json.dumps({"rows": records, "meta": [{"label": "Source", "value": note}]}, allow_nan=False))
     srows = [{k: _clean(v) for k, v in r.items()} for r in sectors.to_dict("records")]
-    (latest / "sectors.json").write_text(json.dumps({"rows": srows, "meta": [{"label": "Source", "value": note}]}))
+    (latest / "sectors.json").write_text(json.dumps({"rows": srows, "meta": [{"label": "Source", "value": note}]}, allow_nan=False))
     hist = out / "history" / today.isoformat()
     hist.mkdir(parents=True, exist_ok=True)
     df.drop(columns=[c for c in df if c.endswith("_why")]).to_csv(hist / "stocks.csv", index=False)

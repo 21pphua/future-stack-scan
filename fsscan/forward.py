@@ -69,4 +69,5 @@ def evaluate(path: Path, prices: dict[str, pd.DataFrame], spy: pd.DataFrame, tod
         summary.append({"horizon": h, "picks": int(len(v)),
                         "avg_vs_spy_pts": None if v.empty else round(float(v.mean()), 1),
                         "beat_spy_pct": None if v.empty else round(float((v > 0).mean() * 100), 0)})
-    return {"rows": df.where(pd.notna(df), None).to_dict("records"), "summary": summary}
+    recs = [{k: (None if isinstance(v, float) and v != v else v) for k, v in r.items()} for r in df.to_dict("records")]
+    return {"rows": recs, "summary": summary}

@@ -16,6 +16,8 @@ from .status import GateResult, Status, combine
 
 def fundamentals_gate(c: dict, need: int) -> GateResult:
     yq, yp = c.get("rev_q_yoy"), c.get("rev_q_yoy_prev")
+    if yp is None:
+        yp = c.get("rev_fy_growth")            # last fiscal year's growth when the prior quarter isn't available
     om, omp = c.get("om"), c.get("om_prev")
     cv, cvp = c.get("fcf_conversion"), c.get("fcf_conversion_prev")
     checks = {

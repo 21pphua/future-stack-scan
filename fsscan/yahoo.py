@@ -1,7 +1,7 @@
 """Company numbers from Yahoo Finance (yfinance), cached in the repo.
 
-Four requests per company: profile and key stats, quarterly income statement,
-annual cash flow, and the EPS estimate trend. Numbers change at most quarterly,
+Five requests per company: profile and key stats, quarterly and annual income
+statements, annual cash flow, and the EPS estimate trend. Numbers change at most quarterly,
 so each company is refreshed about weekly and the cache carries the rest.
 The SEC's API would be better (point-in-time), but it refuses GitHub's machines.
 """
@@ -15,6 +15,7 @@ from pathlib import Path
 
 import pandas as pd
 
+SCHEMA = 2          # bump when fetch_one gains fields, so old cache entries are fetched again
 INFO_KEYS = ["sector", "industry", "country", "quoteType", "longName", "currency", "financialCurrency",
              "sharesOutstanding", "impliedSharesOutstanding", "beta", "totalRevenue", "revenueGrowth",
              "grossMargins", "operatingMargins", "freeCashflow", "operatingCashflow", "totalCash", "totalDebt",
@@ -48,6 +49,8 @@ def fetch_one(ticker: str) -> dict:
     rec["q"] = {"dates": _dates(q, 8), "rev": _row(q, ["Total Revenue", "Operating Revenue"], 8),
                 "gp": _row(q, ["Gross Profit"], 8), "opinc": _row(q, ["Operating Income", "Total Operating Income As Reported"], 8),
                 "dil": _row(q, ["Diluted Average Shares"], 8), "interest": _row(q, ["Interest Expense", "Interest Expense Non Operating"], 8)}
+    ai = t.income_stmt
+    rec["ai"] = {"dates": _dates(ai, 3), "rev": _row(ai, ["Total Revenue", "Operating Revenue"], 3)}
     a = t.cash_flow
     rec["a"] = {"dates": _dates(a, 3), "fcf": _row(a, ["Free Cash Flow"], 3), "ocf": _row(a, ["Operating Cash Flow"], 3),
                 "capex": _row(a, ["Capital Expenditure"], 3),
@@ -60,6 +63,7 @@ def fetch_one(ticker: str) -> dict:
                           "d90": None if pd.isna(row.get("90daysAgo")) else float(row["90daysAgo"])}
     except Exception:
         rec["eps"] = None
+    rec["v"] = SCHEMA
     return rec
 
 
@@ -69,7 +73,7 @@ def refresh(cache_path: Path, tickers: list[str], today: date, refresh_days: int
     cache = json.loads(cache_path.read_text()) if cache_path.exists() else {}
     stale_cut = (pd.Timestamp(today) - pd.Timedelta(days=refresh_days)).date().isoformat()
     todo = [t for t in tickers if t not in cache] + \
-           sorted([t for t in tickers if t in cache and cache[t].get("fetched", "") < stale_cut],
+           sorted([t for t in tickers if t in cache and (cache[t].get("fetched", "") < stale_cut or cache[t].get("v") != SCHEMA)],
                   key=lambda t: cache[t].get("fetched", ""))
     todo = todo[:budget]
     log(f"  company numbers: {len(todo)} to fetch ({sum(t not in cache for t in tickers)} new), budget {budget}")
@@ -154,12 +158,14 @@ def metrics(rec: dict) -> dict:
     dil = q.get("dil") or []
     interest = sum(x for x in (q.get("interest") or [])[:4] if x is not None) or None
     op4 = sum(op[:4]) if len(op) >= 4 and None not in op[:4] else None
+    ai = (rec.get("ai") or {}).get("rev") or []
+    fy_growth = _pct(at(ai, 0), at(ai, 1))
     eps = rec.get("eps") or {}
     rev90 = _pct(eps.get("current"), eps.get("d90")) if (eps.get("d90") or 0) > 0 else None
     return {
         "latest_quarter": at(q.get("dates"), 0),
         "rev_q": at(rev, 0), "rev_q_yoy": yq, "rev_q_yoy_prev": yoys[1], "rev_yoy_4q": yoys,
-        "rev_ttm": rev_ttm, "rev_ttm_growth": _pct(ttm, ttm_prev),
+        "rev_ttm": rev_ttm, "rev_ttm_growth": _pct(ttm, ttm_prev), "rev_fy_growth": fy_growth,
         "gm": gm, "gm_prev": gm_prev, "om": om, "om_prev": om_prev,
         "fcf": fcf, "fcf_margin": _ratio_pct(fcf, rev_ttm),
         "fcf_conversion": conv, "fcf_conversion_prev": conv_prev,
@@ -169,7 +175,7 @@ def metrics(rec: dict) -> dict:
         "share_growth": _pct(at(dil, 0), at(dil, 4)),
         "eps_rev_90d": rev90, "target_mean": rec.get("targetMeanPrice"), "n_analysts": rec.get("numberOfAnalystOpinions"),
         "sector": rec.get("sector"), "yahoo_industry": rec.get("industry"), "country": (rec.get("country") or "").upper(),
-        "quote_type": rec.get("quoteType"), "same_currency": (rec.get("financialCurrency") or "USD") == (rec.get("currency") or "USD"),
+        "long_name": rec.get("longName"), "quote_type": rec.get("quoteType"), "same_currency": (rec.get("financialCurrency") or "USD") == (rec.get("currency") or "USD"),
         "earnings_ts": rec.get("earningsTimestamp") or rec.get("earningsTimestampStart"),
         "fetched": rec.get("fetched"),
     }

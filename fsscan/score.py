@@ -34,6 +34,8 @@ def data_score(c: dict) -> tuple[int, dict]:
 
     g, qs = c.get("rev_ttm_growth"), [x for x in (c.get("rev_yoy_4q") or []) if x is not None]
     label = "over 12 months"
+    if g is None and c.get("rev_fy_growth") is not None:
+        g, label = c["rev_fy_growth"], "last fiscal year"
     if g is None:
         g, label = c.get("rev_q_yoy"), "y/y last quarter"
     p = _band(g, [(30, 7), (20, 6), (15, 5), (10, 4), (5, 3), (0.0001, 1)])
