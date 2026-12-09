@@ -16,7 +16,7 @@ universe:
   exclude_countries: [CHINA, HONG KONG, MACAU]
 
 sec:
-  user_agent: "Future-Stack scan 21pphua@users.noreply.github.com"   # override with SEC_USER_AGENT
+  user_agent: "FutureStack 21pphua@users.noreply.github.com"   # override with SEC_USER_AGENT
   quarters_back: 9                  # quarterly frames to pull (gives 5 year-over-year points)
   pause_seconds: 0.12               # stays under the SEC's 10 requests per second
 
