@@ -7,7 +7,7 @@ import pandas as pd
 import pytest
 
 from fsscan import gates, scan, score, sectors, technicals
-from fsscan.sec import Sec, latest_complete_quarter, quarters_back
+from fsscan.sec import latest_complete_quarter, quarters_back
 from fsscan.status import Status
 
 TODAY = date(2026, 12, 9)
@@ -72,7 +72,7 @@ def test_data_score_bounds():
             "fcf_margin": 30, "net_debt": -5, "share_growth": -2, "off_high_pct": 30, "fcf_yield_pctile": 90,
             "beta": 0.9, "debt": 0}
     total, rows = score.data_score(rich)
-    assert total == score.REACHABLE_MAX
+    assert total == score.REACHABLE_MAX - 3   # no analyst upside or revisions given
     assert all(v[0] >= 0 for v in rows.values())
     assert score.data_score({})[0] == 0
 
@@ -88,57 +88,53 @@ def test_industry_states():
     assert s["Semiconductors"] == "Booming" and s["Retail"] == "Cooling"
 
 
-class FakeSec(Sec):
-    """Serves synthetic frames: company 1 grows fast, company 2 shrinks."""
+def fake_rec(growth, fcf_sign=1, industry="Semiconductors", sector="Technology"):
+    rev = [1e9 * (1 + growth) ** (-k) for k in range(8)]          # newest first
+    return {"fetched": "2026-12-08", "quoteType": "EQUITY", "sector": sector, "industry": industry, "country": "United States",
+            "currency": "USD", "financialCurrency": "USD", "sharesOutstanding": 1e8, "beta": 1.1,
+            "totalRevenue": sum(rev[:4]), "totalCash": 2e9, "totalDebt": 1e9, "ebitda": 9e8,
+            "targetMeanPrice": 95.0, "numberOfAnalystOpinions": 10, "earningsTimestamp": 1770000000,
+            "q": {"dates": [f"2026-0{9 - k}-30" for k in range(8)], "rev": rev, "gp": [r * 0.6 for r in rev],
+                  "opinc": [r * (0.25 - 0.01 * k) for k, r in enumerate(rev)], "dil": [1e8] * 8, "interest": [1e6] * 8},
+            "a": {"dates": ["2025-12-31", "2024-12-31"], "fcf": [8e8 * fcf_sign, 6e8], "ni": [6e8, 6e8]},
+            "eps": {"current": 5.0, "d90": 4.5}}
 
-    def __init__(self):
-        super().__init__("test", 0)
 
-    def get(self, url, tries=4):
-        self.calls += 1
-        if url.endswith("company_tickers_exchange.json"):
-            return {"fields": ["cik", "name", "ticker", "exchange"],
-                    "data": [[1, "Grow Co", "GRW", "Nasdaq"], [2, "Shrink Co", "SHR", "NYSE"], [3, "Bank", "BNK", "NYSE"]]}
-        if "/submissions/" in url:
-            cik = int(url.split("CIK")[1][:10])
-            sic = {1: 3674, 2: 5311, 3: 6021}[cik]
-            return {"sic": str(sic), "sicDescription": "x", "addresses": {"business": {"stateOrCountryDescription": "CA"}},
-                    "filings": {"recent": {"form": ["10-Q"], "filingDate": ["2026-11-05"]}}}
-        if "/frames/" in url:
-            concept, period = url.split("/")[-3], url.split("/")[-1][:-5]
-            data = []
-            for cik, g in ((1, 0.08), (2, -0.03), (3, 0.01)):
-                if period.startswith("CY") and "Q" in period and not period.endswith("I"):
-                    yy, qq = int(period[2:6]), int(period[7])
-                    k = (2026 - yy) * 4 + (3 - qq)
-                    rev = 1e9 * (1 + g) ** (-k)
-                    vals = {"Revenues": rev, "GrossProfit": rev * 0.6, "OperatingIncomeLoss": rev * (0.2 + 0.01 * g * 10 * -k / 4),
-                            "WeightedAverageNumberOfDilutedSharesOutstanding": 1e8}
-                elif period.endswith("I"):
-                    vals = {"CashAndCashEquivalentsAtCarryingValue": 2e9, "LongTermDebt": 1e9, "EntityCommonStockSharesOutstanding": 1e8}
-                else:
-                    vals = {"Revenues": 4e9, "NetCashProvidedByUsedInOperatingActivities": 8e8 if cik != 2 else -1e8,
-                            "PaymentsToAcquirePropertyPlantAndEquipment": 1e8, "NetIncomeLoss": 6e8, "OperatingIncomeLoss": 8e8,
-                            "DepreciationDepletionAndAmortization": 1e8}
-                if concept in vals:
-                    data.append({"cik": cik, "val": vals[concept]})
-            return {"data": data}
-        return None
+def test_yahoo_metrics():
+    from fsscan import yahoo
+    m = yahoo.metrics(fake_rec(0.08))
+    assert m["rev_q_yoy"] == pytest.approx(((1.08) ** 4 - 1) * 100, rel=1e-6)
+    assert m["om"] > m["om_prev"] and m["fcf_conversion"] > m["fcf_conversion_prev"]
+    assert m["eps_rev_90d"] == pytest.approx(11.11, rel=1e-3)
+    assert m["net_debt"] < 0 and m["share_growth"] == 0
+
+
+def test_universe_parse():
+    from fsscan.universe import parse
+    n = "Symbol|Security Name|Market Category|Test Issue|Financial Status|Round Lot Size|ETF|NextShares\nAAA|Aaa Inc - Common Stock|Q|N|N|100|N|N\nQQQ|Fund|G|N|N|100|Y|N\nAAAW|Aaa Inc - Warrant|G|N|N|100|N|N\nFile Creation Time: x|||||||"
+    o = "ACT Symbol|Security Name|Exchange|CQS Symbol|ETF|Round Lot Size|Test Issue|NASDAQ Symbol\nBRK.B|Berkshire Class B Common Stock|N|BRK.B|N|100|N|BRK=B\nUNIT|United Corp Common Stock|N|UNIT|N|100|N|UNIT\nFile Creation Time: x|||||||"
+    df = parse(n, o, ["Nasdaq", "NYSE"])
+    assert list(df["ticker"]) == ["AAA", "BRK-B", "UNIT"]
 
 
 def test_full_pipeline_offline(tmp_path, monkeypatch):
     up = list(np.linspace(50, 100, 160)) + list(np.linspace(100, 65, 60)) + list(np.linspace(65, 72, 70))
     fake = {"GRW": prices(up), "SHR": prices(list(np.linspace(40, 30, 290))), "BNK": prices([20] * 290),
             "SPY": prices(list(np.linspace(500, 600, 290)))}
-    monkeypatch.setattr(scan, "Sec", lambda *a, **k: FakeSec())
+    uni = pd.DataFrame({"ticker": ["GRW", "SHR", "BNK"], "name": ["Grow", "Shrink", "Bank"], "exchange": ["Nasdaq", "NYSE", "NYSE"]})
+    recs = {"GRW": fake_rec(0.08), "SHR": fake_rec(-0.03, fcf_sign=-1, industry="Specialty Retail", sector="Consumer Cyclical"),
+            "BNK": fake_rec(0.01, industry="Banks - Regional", sector="Financial Services")}
+    monkeypatch.setattr(scan.universe, "download", lambda ex: uni)
     monkeypatch.setattr(scan, "download", lambda tickers, log=print: {t: fake[t] for t in tickers if t in fake})
     monkeypatch.setattr(scan, "drop_unfinished_today", lambda d: d)
+    monkeypatch.setattr(scan.yahoo, "refresh", lambda path, tickers, *a, **k: {t: recs[t] for t in tickers})
     s = scan.run(out=tmp_path, today=TODAY, log=lambda *a: None)
-    assert s["quarter"] == "CY2026Q3"
     import json
     rows = {r["ticker"]: r for r in json.loads((tmp_path / "latest" / "stocks.json").read_text())["rows"]}
     assert "BNK" not in rows                          # bank excluded
     assert rows["GRW"]["in_band"] and rows["GRW"]["rev_q_yoy"] > 30
     assert rows["SHR"]["gate_survival"] == "fail"     # negative FCF
     assert rows["GRW"]["gate_feared_metric"] == "unknown"
+    assert rows["GRW"]["upside_pct"] is not None
     assert (tmp_path / "forward" / "picks.csv").exists()
+    assert s["counts"]
