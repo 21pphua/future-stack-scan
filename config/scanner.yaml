@@ -4,21 +4,17 @@
 version: "7.0-scan"
 
 universe:
-  exchanges: [Nasdaq, NYSE]
+  exchanges: [Nasdaq, NYSE]         # from Nasdaq Trader's symbol directory
   min_price: 3.0
   min_dollar_volume_m: 2.0          # 20-day average, $ millions
   min_market_cap_b: 0.3             # $ billions; no maximum
-  exclude_sic:                      # banks, credit, insurance carriers, REITs, blank checks
-    - [6000, 6199]
-    - [6300, 6399]
-    - [6770, 6770]
-    - [6798, 6798]
-  exclude_countries: [CHINA, HONG KONG, MACAU]
+  exclude_countries: [CHINA, HONG KONG, MACAU, MACAO]
+  # banks, insurance carriers, REITs, mortgage lenders and SPACs: see fsscan/sectors.py
 
-sec:
-  user_agent: "FutureStack 21pphua@users.noreply.github.com"   # override with SEC_USER_AGENT
-  quarters_back: 9                  # quarterly frames to pull (gives 5 year-over-year points)
-  pause_seconds: 0.12               # stays under the SEC's 10 requests per second
+yahoo:
+  refresh_days: 7                   # company numbers older than this are fetched again
+  budget_per_run: 900               # companies fetched per run (4 requests each); override with --budget
+  pause_seconds: 0.4
 
 radar:                              # v6 Rebounder band and timing
   off_high_band_pct: [20, 50]
