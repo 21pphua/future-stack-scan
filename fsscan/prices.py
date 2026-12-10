@@ -61,3 +61,21 @@ def drop_unfinished_today(df: pd.DataFrame, now: pd.Timestamp | None = None) -> 
     if len(df) and df.index[-1].date() == now.date() and (now.hour, now.minute) < (16, 0):
         return df.iloc[:-1]
     return df
+
+
+def weekly_closes(px: dict[str, pd.DataFrame], tickers: list[str], weeks: int = 53, ref: str = "SPY") -> dict:
+    """Week-ending closes for a 12-month price line: one shared list of dates, one list of closes per ticker.
+
+    The dates are the last trading day of each week on the reference ticker's calendar, so the
+    final one is the latest close. A ticker with no close on or before a date gets None there.
+    """
+    cal = px[ref]["close"]
+    ends = cal.groupby(cal.index.to_period("W-FRI")).tail(1).index[-weeks:]
+    out = {}
+    for t in tickers:
+        d = px.get(t)
+        if d is None or not len(d):
+            continue
+        s = d["close"].reindex(d.index.union(ends)).ffill().reindex(ends)
+        out[t] = [None if pd.isna(v) else round(float(v), 2) for v in s]
+    return {"dates": [x.date().isoformat() for x in ends], "closes": out}

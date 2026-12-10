@@ -4,7 +4,7 @@
     python -m fsscan.scan --limit 150          # quick test on 150 of the most traded stocks
     python -m fsscan.scan --budget 1500        # fetch more company numbers this run
 
-Writes results/latest/{stocks,sectors,summary,forward}.json, a dated CSV in
+Writes results/latest/{stocks,sectors,summary,forward,prices}.json, a dated CSV in
 results/history/, the company-numbers cache, and (full scans only) the
 forward-test picks log.
 """
@@ -24,7 +24,7 @@ import yaml
 from . import __version__, universe, yahoo
 from .forward import evaluate, log_picks, backfill
 from .gates import fear_low_gate, fundamentals_gate, next_report_estimate, radar_status, survival_gate, timing_gate
-from .prices import download, drop_unfinished_today
+from .prices import download, drop_unfinished_today, weekly_closes
 from .score import DATA_MAX, REACHABLE_MAX, data_score
 from .sectors import AI_BUILDOUT, classify, excluded, industry_states
 from .status import Status
@@ -174,6 +174,7 @@ def run(limit: int | None = None, budget: int | None = None, out: Path = ROOT / 
     (latest / "stocks.json").write_text(json.dumps({"rows": records, "meta": [{"label": "Source", "value": note}]}, allow_nan=False))
     srows = [{k: _clean(v) for k, v in r.items()} for r in sectors.to_dict("records")]
     (latest / "sectors.json").write_text(json.dumps({"rows": srows, "meta": [{"label": "Source", "value": note}]}, allow_nan=False))
+    (latest / "prices.json").write_text(json.dumps(weekly_closes(px, list(df["ticker"])), allow_nan=False))
     hist = out / "history" / today.isoformat()
     hist.mkdir(parents=True, exist_ok=True)
     df.drop(columns=[c for c in df if c.endswith("_why")]).to_csv(hist / "stocks.csv", index=False)
