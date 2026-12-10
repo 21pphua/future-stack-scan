@@ -2,8 +2,8 @@
 
     python scripts/dashboard_files.py [results_dir] [out_dir]
 
-Writes scan_stocks, scan_sectors, scan_funnel, scan_meta, forward_summary and
-forward_picks .json. meta carries this script's code so every number can be traced.
+Writes scan_stocks, scan_sectors, scan_funnel, scan_meta, forward_summary,
+forward_picks and price_history .json. meta carries this script's code so every number can be traced.
 """
 
 from __future__ import annotations
@@ -52,6 +52,14 @@ def main(results: Path, out: Path) -> None:
     fwd = json.loads((latest / "forward.json").read_text()) if (latest / "forward.json").exists() else {}
     write(out, "forward_summary", fwd.get("summary", []), src + " (forward.json, picks logged from full scans)")
     write(out, "forward_picks", fwd.get("rows", []), src + " (forward.json)")
+
+    if (latest / "prices.json").exists():
+        ph = json.loads((latest / "prices.json").read_text())
+        join = lambda xs: ",".join("" if v is None else str(v) for v in xs)
+        # One row per stock, its closes as comma-separated text; the first row ("_dates") holds the shared dates.
+        rows = [{"ticker": "_dates", "closes": ",".join(ph["dates"])}]
+        rows += [{"ticker": t, "closes": join(c)} for t, c in sorted(ph["closes"].items())]
+        write(out, "price_history", rows, src + " (prices.json: week-ending closes for 12 months; the last one is the latest close)")
 
 
 if __name__ == "__main__":
