@@ -407,3 +407,5 @@ date,ticker,status,data_score,price,spy_price,eps_rev_90d,ret_6m_pct,rs_weak
 2026-12-09,ECAT,Ready for research,7,12.37,724.75,,-18.3,False
 2026-12-09,FSCO,Ready for research,7,5.03,724.75,,4.36,False
 2026-12-09,BTX,Ready for research,5,7.44,724.75,,-14.19,False
+2026-12-10,AVGO,Ready for research,30,316.37,724.75,0.17,-14.98,False
+2026-12-10,ADBE,Ready for research,28,208.1,724.75,0.59,-10.83,False
