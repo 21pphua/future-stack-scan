@@ -7,6 +7,7 @@ import pandas as pd
 import pytest
 
 from fsscan import gates, scan, score, sectors, technicals
+from fsscan.prices import weekly_closes
 from fsscan.sec import latest_complete_quarter, quarters_back
 from fsscan.status import Status
 
@@ -138,6 +139,20 @@ def test_full_pipeline_offline(tmp_path, monkeypatch):
     assert rows["GRW"]["upside_pct"] is not None
     assert (tmp_path / "forward" / "picks.csv").exists()
     assert s["counts"]
+    ph = json.loads((tmp_path / "latest" / "prices.json").read_text())
+    assert len(ph["dates"]) == 53 and set(ph["closes"]) == set(rows)
+    assert ph["closes"]["GRW"][-1] == round(rows["GRW"]["price"], 2)      # the line ends on the scan's own price
+
+
+def test_weekly_closes():
+    idx = pd.bdate_range("2026-01-05", periods=30)                         # six full weeks, Monday Jan 5 to Friday Feb 13
+    spy = pd.DataFrame({"close": np.arange(100.0, 130.0)}, index=idx)
+    new = pd.DataFrame({"close": [5.0, 6.0]}, index=idx[-2:])              # listed in the final week
+    out = weekly_closes({"SPY": spy, "NEW": new}, ["SPY", "NEW", "GONE"], weeks=4)
+    assert out["dates"] == ["2026-01-23", "2026-01-30", "2026-02-06", "2026-02-13"]
+    assert out["closes"]["SPY"] == [114.0, 119.0, 124.0, 129.0]
+    assert out["closes"]["NEW"] == [None, None, None, 6.0]
+    assert "GONE" not in out["closes"]
 
 
 def test_forward_extras_backfill_and_groups(tmp_path):
