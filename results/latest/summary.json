@@ -1,7 +1,7 @@
 {
- "generated": "2026-12-10T10:44:00+00:00",
- "scan_date": "2026-12-10",
- "price_date": "2026-12-09",
+ "generated": "2026-12-11T11:41:30+00:00",
+ "scan_date": "2026-12-11",
+ "price_date": "2026-12-10",
  "quarter": "2026-09-30",
  "version": "7.0-scan",
  "quick_test": false,
@@ -11,40 +11,40 @@
  "funnel": [
   {
    "step": "Common stocks listed on Nasdaq or NYSE",
-   "stocks": 5584
+   "stocks": 5582
   },
   {
    "step": "Prices found (60+ trading days)",
-   "stocks": 5517
+   "stocks": 5525
   },
   {
    "step": "Price $3+",
-   "stocks": 4282
+   "stocks": 4262
   },
   {
    "step": "Trades $2M+ a day",
-   "stocks": 3218
+   "stocks": 3209
   },
   {
    "step": "Company numbers on hand",
-   "stocks": 3218
+   "stocks": 3209
   },
   {
    "step": "Market value $300M+",
-   "stocks": 2789
+   "stocks": 2777
   },
   {
    "step": "Not a bank, insurance carrier, REIT, SPAC or China/HK company",
-   "stocks": 2337
+   "stocks": 2328
   }
  ],
  "counts": {
-  "Near high": 1089,
-  "Fails data gates": 423,
-  "Ready for research": 368,
-  "Too far down": 328,
-  "Wait for price": 129
+  "Near high": 971,
+  "Fails data gates": 442,
+  "Too far down": 365,
+  "Ready for research": 315,
+  "Wait for price": 235
  },
- "spy_price": 724.75,
- "new_picks": 2
+ "spy_price": 703.5,
+ "new_picks": 30
 }
