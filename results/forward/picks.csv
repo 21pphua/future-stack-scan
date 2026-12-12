@@ -439,3 +439,13 @@ date,ticker,status,data_score,price,spy_price,eps_rev_90d,ret_6m_pct,rs_weak
 2026-12-11,ACM,Ready for research,13,81.85,703.5,-2.27,17.62,False
 2026-12-11,CGBD,Ready for research,10,10.46,703.5,0.38,-4.04,False
 2026-12-11,NBXG,Ready for research,9,13.52,703.5,,-15.02,False
+2026-12-12,CNX,Ready for research,29,33.47,705.2899780273438,3.08,0.97,False
+2026-12-12,DLB,Ready for research,29,54.97,705.2899780273438,-5.08,4.66,False
+2026-12-12,SAP,Ready for research,28,196.43,705.2899780273438,-2.63,19.64,False
+2026-12-12,JKHY,Ready for research,26,153.46,705.2899780273438,1.0,19.68,False
+2026-12-12,XPEL,Ready for research,25,38.47,705.2899780273438,-5.78,-14.76,False
+2026-12-12,AIT,Ready for research,22,288.35,705.2899780273438,2.6,-9.92,False
+2026-12-12,ANGO,Ready for research,22,11.28,705.2899780273438,,-6.78,False
+2026-12-12,TT,Ready for research,20,400.31,705.2899780273438,-0.04,-12.64,False
+2026-12-12,NOV,Ready for research,20,16.7,705.2899780273438,1.96,-20.97,False
+2026-12-12,SFIX,Ready for research,18,3.45,705.2899780273438,,-10.27,False

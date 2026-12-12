@@ -1,7 +1,7 @@
 {
- "generated": "2026-12-11T12:13:12+00:00",
- "scan_date": "2026-12-11",
- "price_date": "2026-12-10",
+ "generated": "2026-12-12T11:59:54+00:00",
+ "scan_date": "2026-12-12",
+ "price_date": "2026-12-11",
  "quarter": "2026-09-30",
  "version": "7.0-scan",
  "quick_test": false,
@@ -15,36 +15,36 @@
   },
   {
    "step": "Prices found (60+ trading days)",
-   "stocks": 5525
+   "stocks": 5528
   },
   {
    "step": "Price $3+",
-   "stocks": 4262
+   "stocks": 4260
   },
   {
    "step": "Trades $2M+ a day",
-   "stocks": 3209
+   "stocks": 3229
   },
   {
    "step": "Company numbers on hand",
-   "stocks": 3209
+   "stocks": 3229
   },
   {
    "step": "Market value $300M+",
-   "stocks": 2777
+   "stocks": 2790
   },
   {
    "step": "Not a bank, insurance carrier, REIT, SPAC or China/HK company",
-   "stocks": 2328
+   "stocks": 2337
   }
  ],
  "counts": {
-  "Near high": 971,
-  "Fails data gates": 442,
-  "Too far down": 365,
-  "Ready for research": 315,
-  "Wait for price": 235
+  "Near high": 964,
+  "Fails data gates": 453,
+  "Too far down": 352,
+  "Ready for research": 311,
+  "Wait for price": 257
  },
- "spy_price": 703.5,
- "new_picks": 0
+ "spy_price": 705.2899780273438,
+ "new_picks": 10
 }
