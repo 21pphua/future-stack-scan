@@ -449,3 +449,14 @@ date,ticker,status,data_score,price,spy_price,eps_rev_90d,ret_6m_pct,rs_weak
 2026-12-12,TT,Ready for research,20,400.31,705.2899780273438,-0.04,-12.64,False
 2026-12-12,NOV,Ready for research,20,16.7,705.2899780273438,1.96,-20.97,False
 2026-12-12,SFIX,Ready for research,18,3.45,705.2899780273438,,-10.27,False
+2026-12-15,MRX,Ready for research,27,61.13,697.4299926757812,20.62,-2.19,False
+2026-12-15,LMAT,Ready for research,27,76.32,697.4299926757812,-2.81,-16.97,False
+2026-12-15,TXR,Ready for research,24,47.14,697.4299926757812,,6.72,False
+2026-12-15,PFG,Ready for research,22,94.12,697.4299926757812,-3.51,-14.89,False
+2026-12-15,TRMD,Ready for research,22,33.31,697.4299926757812,23.43,10.85,False
+2026-12-15,SHIP,Ready for research,22,14.95,697.4299926757812,17.93,-8.34,False
+2026-12-15,CGAU,Ready for research,17,19.12,697.4299926757812,-4.46,12.8,False
+2026-12-15,TOL,Ready for research,16,132.86,697.4299926757812,-21.08,-10.66,False
+2026-12-15,GPC,Ready for research,15,118.18,697.4299926757812,-1.99,12.94,False
+2026-12-15,PAXS,Ready for research,7,12.72,697.4299926757812,,-9.79,False
+2026-12-15,KBDC,Ready for research,5,12.18,697.4299926757812,4.81,-13.19,False
