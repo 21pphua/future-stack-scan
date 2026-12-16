@@ -1,7 +1,7 @@
 {
- "generated": "2026-12-15T16:56:54+00:00",
- "scan_date": "2026-12-15",
- "price_date": "2026-12-14",
+ "generated": "2026-12-16T09:59:16+00:00",
+ "scan_date": "2026-12-16",
+ "price_date": "2026-12-15",
  "quarter": "2026-09-30",
  "version": "7.0-scan",
  "quick_test": false,
@@ -15,19 +15,19 @@
   },
   {
    "step": "Prices found (60+ trading days)",
-   "stocks": 5527
+   "stocks": 5524
   },
   {
    "step": "Price $3+",
-   "stocks": 4259
+   "stocks": 4260
   },
   {
    "step": "Trades $2M+ a day",
-   "stocks": 3230
+   "stocks": 3231
   },
   {
    "step": "Company numbers on hand",
-   "stocks": 3230
+   "stocks": 3231
   },
   {
    "step": "Market value $300M+",
