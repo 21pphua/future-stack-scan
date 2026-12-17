@@ -54,6 +54,12 @@ jobs:
           PYTHONUNBUFFERED: "1"
         run: |
           if [ -n "$LIMIT" ]; then python -m fsscan.scan --limit "$LIMIT"; else python -m fsscan.scan; fi
+      - name: Filings
+        if: steps.fresh.outputs.done != 'true'
+        continue-on-error: true        # a bad day at EDGAR must not cost us the scan
+        env:
+          PYTHONUNBUFFERED: "1"
+        run: python -m fsscan.filings
       - name: Dashboard files
         if: steps.fresh.outputs.done != 'true'
         run: python scripts/dashboard_files.py
