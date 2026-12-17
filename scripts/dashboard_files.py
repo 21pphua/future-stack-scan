@@ -53,6 +53,15 @@ def main(results: Path, out: Path) -> None:
     write(out, "forward_summary", fwd.get("summary", []), src + " (forward.json, picks logged from full scans)")
     write(out, "forward_picks", fwd.get("rows", []), src + " (forward.json)")
 
+    if (latest / "filings.json").exists():
+        f = json.loads((latest / "filings.json").read_text())
+        fs = f.get("summary", {})
+        write(out, "scan_filings", f["rows"],
+              f"{src} (filings.json: SEC EDGAR, filed on or after {fs.get('since')}, "
+              f"{fs.get('in_scope')} companies in scope)")
+    else:
+        print("scan_filings.json: skipped, no results/latest/filings.json")
+
     if (latest / "prices.json").exists():
         ph = json.loads((latest / "prices.json").read_text())
         join = lambda xs: ",".join("" if v is None else str(v) for v in xs)
