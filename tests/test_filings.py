@@ -35,17 +35,17 @@ def test_hard_items_are_the_six_that_break_a_thesis_alone():
 
 def test_recent_filings_filters_by_date_and_form_and_sorts_newest_first():
     rows = recent_filings(SUB, 1045810, "NVDA", "2026-09-18")
-    assert [r["date"] for r in rows] == ["2026-12-09", "2026-12-09", "2026-11-23", "2026-11-17"]
+    assert [r["report_date"] for r in rows] == ["2026-12-09", "2026-12-09", "2026-11-23", "2026-11-17"]
     assert all(r["ticker"] == "NVDA" and r["cik"] == 1045810 for r in rows)
-    forms = {r["form"] for r in rows}
+    forms = {r["report_form"] for r in rows}
     assert "4" not in forms          # insider form: not a company disclosure
     assert "8-K" in forms and "10-Q" in forms
-    assert all(r["date"] >= "2026-09-18" for r in rows)   # the 4.02 from August is out of window
+    assert all(r["report_date"] >= "2026-09-18" for r in rows)   # the 4.02 from August is out of window
 
 
 def test_hard_flag_and_url():
     rows = recent_filings(SUB, 320193, "X", "2020-01-01")
-    by_date = {(r["date"], r["form"], r["items"]): r for r in rows}
+    by_date = {(r["report_date"], r["report_form"], r["items"]): r for r in rows}
     aug = by_date[("2026-08-01", "8-K", "4.02")]
     assert aug["hard"] is True and aug["label"] == "Prior financials not reliable"
     assert aug["url"] == "https://www.sec.gov/Archives/edgar/data/320193/0001265/e.htm"
