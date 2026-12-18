@@ -38,7 +38,9 @@ def main(results: Path, out: Path) -> None:
 
     counts = summary.get("counts", {})
     meta_row = {
-        "scan_date": summary["scan_date"], "price_date": summary["price_date"], "quarter": summary["quarter"],
+        "scan_date": summary["scan_date"], "price_date": summary["price_date"],
+        "price_date_newest": summary.get("price_date_newest"), "price_date_oldest": summary.get("price_date_oldest"),
+        "price_rows_behind": summary.get("price_rows_behind", 0), "quarter": summary["quarter"],
         "quick_test": summary["quick_test"], "scanned": len(stocks),
         "ready": counts.get("Ready for research", 0), "wait": counts.get("Wait for price", 0),
         "fails": counts.get("Fails data gates", 0), "near_high": counts.get("Near high", 0),
