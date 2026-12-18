@@ -32,6 +32,25 @@ from .status import Status
 ROOT = Path(__file__).resolve().parent.parent
 
 
+def _price_dates(dates) -> dict:
+    """The date most of the scan is actually on, plus how ragged the rest is.
+
+    Taking the maximum lets a handful of early-updating symbols set the headline date for
+    the whole scan. On 2026-12-16, six of 2,334 rows had the newest close and 2,328 were a
+    day older, yet the scan reported the newer date. The median is what the book is on.
+    """
+    ds = sorted(d for d in dates if isinstance(d, str))
+    if not ds:
+        return {"price_date": None, "price_date_newest": None, "price_date_oldest": None, "price_rows_behind": 0}
+    mid = ds[len(ds) // 2]
+    return {
+        "price_date": mid,
+        "price_date_newest": ds[-1],
+        "price_date_oldest": ds[0],
+        "price_rows_behind": sum(1 for d in ds if d < mid),
+    }
+
+
 def _clean(v):
     if isinstance(v, float):
         return None if math.isnan(v) or math.isinf(v) else round(v, 2)
@@ -158,7 +177,7 @@ def run(limit: int | None = None, budget: int | None = None, out: Path = ROOT / 
     quarters = [x for x in df["latest_quarter"] if isinstance(x, str)]
     summary = {
         "generated": pd.Timestamp.now(tz="UTC").isoformat(timespec="seconds"),
-        "scan_date": today.isoformat(), "price_date": max(df["price_date"]),
+        "scan_date": today.isoformat(), **_price_dates(df["price_date"]),
         "quarter": pd.Series(quarters).mode().iloc[0] if quarters else None,
         "version": __version__, "quick_test": bool(limit), "still_to_fetch": missing,
         "data_max": DATA_MAX, "data_reachable_max": REACHABLE_MAX,

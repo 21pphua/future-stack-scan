@@ -101,14 +101,14 @@ def recent_filings(sub: dict, cik: int, ticker: str, since: str) -> list[dict]:
         out.append({
             "ticker": ticker,
             "cik": int(cik),
-            "date": filed,
-            "form": form,
+            "report_date": filed,
+            "report_form": form,
             "items": ",".join(codes),
             "label": label_for(form, codes),
             "hard": any(c in HARD for c in codes),
             "url": ARCHIVE.format(cik=int(cik), acc=acc, doc=at(docs, i)) if acc else "",
         })
-    out.sort(key=lambda r: r["date"], reverse=True)
+    out.sort(key=lambda r: r["report_date"], reverse=True)
     return out
 
 
@@ -152,7 +152,7 @@ def run(days: int = 120, limit: int | None = None, out: Path = ROOT / "results",
         if n % 250 == 0:
             log(f"  {n}/{len(tickers)} ... {len(rows)} filings so far")
 
-    rows.sort(key=lambda r: (r["date"], r["ticker"]), reverse=True)
+    rows.sort(key=lambda r: (r["report_date"], r["ticker"]), reverse=True)
     summary = {
         "generated": today.isoformat(), "since": since, "lookback_days": days,
         "in_scope": len(tickers), "companies_with_filings": len({r["ticker"] for r in rows}),
