@@ -116,7 +116,10 @@ def run(limit: int | None = None, budget: int | None = None, out: Path = ROOT / 
             c["name"] = m["long_name"]
         c["mcap_b"] = None if not c.get("shares") else c["price"] * c["shares"] / 1e9
         kept.append(c)
-    rows = [c for c in kept if c["mcap_b"] is not None and c["mcap_b"] >= u["min_market_cap_b"]]
+    sized = [c for c in kept if c["mcap_b"] is not None]
+    blank = len(kept) - len(sized)
+    funnel.append(("Share count on hand" + (f" ({blank} companies had none)" if blank else ""), len(sized)))
+    rows = [c for c in sized if c["mcap_b"] >= u["min_market_cap_b"]]
     funnel.append((f"Market value ${u['min_market_cap_b'] * 1000:.0f}M+", len(rows)))
     rows = [c for c in rows if not excluded(c.get("yahoo_industry"))
             and not any(x in (c.get("country") or "") for x in u["exclude_countries"])]

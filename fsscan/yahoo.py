@@ -67,27 +67,55 @@ def fetch_one(ticker: str) -> dict:
     return rec
 
 
+class EmptyQuote(RuntimeError):
+    """Yahoo answered, but with nothing in it."""
+
+
+def is_usable(rec: dict | None) -> bool:
+    """True when a cached record carries enough to size a company.
+
+    yfinance returns an empty dict from `.info` when it is rate limited, rather than raising.
+    Without this check `fetch_one` turns that into a complete-looking record, `refresh` caches
+    it with today's date, and it then looks fresh for `refresh_days`. On 2026-12-17 all 896
+    companies fetched in one run came back this way; every one of them, including Apple,
+    Microsoft and Nvidia, silently dropped out of the scan at the market-value step and was
+    not retried for a week.
+
+    The share count is the test because it is what the scan needs: `mcap_b` is price x shares,
+    and without it a company cannot clear the market-value gate however much else it carries.
+    When `.info` fails the statement calls often still succeed, so 1,153 of the 1,244 poisoned
+    records on 2026-12-18 still held revenue history while being useless to the scan.
+    """
+    if not rec:
+        return False
+    return bool(rec.get("sharesOutstanding") or rec.get("impliedSharesOutstanding"))
+
+
 def refresh(cache_path: Path, tickers: list[str], today: date, refresh_days: int, budget: int,
             pause: float = 0.4, log=print) -> dict:
     """Fetch missing or stale companies, up to `budget`, in the order given."""
     cache = json.loads(cache_path.read_text()) if cache_path.exists() else {}
     stale_cut = (pd.Timestamp(today) - pd.Timedelta(days=refresh_days)).date().isoformat()
     todo = [t for t in tickers if t not in cache] + \
-           sorted([t for t in tickers if t in cache and (cache[t].get("fetched", "") < stale_cut or cache[t].get("v") != SCHEMA)],
-                  key=lambda t: cache[t].get("fetched", ""))
+           sorted([t for t in tickers if t in cache
+                   and (cache[t].get("fetched", "") < stale_cut or cache[t].get("v") != SCHEMA
+                        or not is_usable(cache[t]))],
+                  key=lambda t: (is_usable(cache[t]), cache[t].get("fetched", "")))
     todo = todo[:budget]
     log(f"  company numbers: {len(todo)} to fetch ({sum(t not in cache for t in tickers)} new), budget {budget}")
     misses = 0
     for i, tk in enumerate(todo):
         try:
             rec = fetch_one(tk)
+            if not is_usable(rec):
+                raise EmptyQuote(tk)        # keep whatever we already had; do not cache the blank
             rec["fetched"] = today.isoformat()
             cache[tk] = rec
             misses = 0
         except Exception as e:  # rate limit or a missing quote
             name = type(e).__name__
             misses += 1
-            if "RateLimit" in name or "429" in str(e):
+            if name == "EmptyQuote" or "RateLimit" in name or "429" in str(e):
                 log(f"  Yahoo rate limit at {i}/{len(todo)}; pausing 60 s")
                 time.sleep(60)
             if misses >= 8:
