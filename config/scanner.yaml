@@ -34,5 +34,9 @@ score:
   buy_min_total: 76                 # data + judgment, used by the dashboard
   watch_band: [72, 75]
 
+filings:                            # SEC filings for the Watch tab's recheck desk
+  lookback_days: 120                # how far back to list filings
+  min_market_cap_b: 10              # fetched for: in the Rebounder band, OR this size or larger
+
 output:
   top_n: 25

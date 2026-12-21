@@ -38,7 +38,9 @@ def main(results: Path, out: Path) -> None:
 
     counts = summary.get("counts", {})
     meta_row = {
-        "scan_date": summary["scan_date"], "price_date": summary["price_date"], "quarter": summary["quarter"],
+        "scan_date": summary["scan_date"], "price_date": summary["price_date"],
+        "price_date_newest": summary.get("price_date_newest"), "price_date_oldest": summary.get("price_date_oldest"),
+        "price_rows_behind": summary.get("price_rows_behind", 0), "quarter": summary["quarter"],
         "quick_test": summary["quick_test"], "scanned": len(stocks),
         "ready": counts.get("Ready for research", 0), "wait": counts.get("Wait for price", 0),
         "fails": counts.get("Fails data gates", 0), "near_high": counts.get("Near high", 0),
@@ -52,6 +54,15 @@ def main(results: Path, out: Path) -> None:
     fwd = json.loads((latest / "forward.json").read_text()) if (latest / "forward.json").exists() else {}
     write(out, "forward_summary", fwd.get("summary", []), src + " (forward.json, picks logged from full scans)")
     write(out, "forward_picks", fwd.get("rows", []), src + " (forward.json)")
+
+    if (latest / "filings.json").exists():
+        f = json.loads((latest / "filings.json").read_text())
+        fs = f.get("summary", {})
+        write(out, "scan_filings", f["rows"],
+              f"{src} (filings.json: SEC EDGAR, filed on or after {fs.get('since')}, "
+              f"{fs.get('in_scope')} companies in scope)")
+    else:
+        print("scan_filings.json: skipped, no results/latest/filings.json")
 
     if (latest / "prices.json").exists():
         ph = json.loads((latest / "prices.json").read_text())
