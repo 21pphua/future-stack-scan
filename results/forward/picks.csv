@@ -576,3 +576,4 @@ date,ticker,status,data_score,price,spy_price,eps_rev_90d,ret_6m_pct,rs_weak
 2026-12-22,ALLY,Ready for research,10,36.96,731.47998046875,-4.42,-18.28,False
 2026-12-22,PFN,Ready for research,10,6.02,731.47998046875,,-12.37,False
 2026-12-22,AVRX,Ready for research,2,25.0,731.47998046875,,370.81,False
+2026-12-22,AVO,Ready for research,14,11.21,731.47998046875,-13.14,-4.27,False
