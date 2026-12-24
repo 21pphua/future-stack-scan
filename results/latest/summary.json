@@ -1,57 +1,57 @@
 {
- "generated": "2026-12-23T03:44:44+00:00",
- "scan_date": "2026-12-22",
- "price_date": "2026-12-21",
- "price_date_newest": "2026-12-22",
- "price_date_oldest": "2026-12-21",
- "price_rows_behind": 0,
+ "generated": "2026-12-24T03:00:56+00:00",
+ "scan_date": "2026-12-23",
+ "price_date": "2026-12-23",
+ "price_date_newest": "2026-12-23",
+ "price_date_oldest": "2026-12-22",
+ "price_rows_behind": 1112,
  "quarter": "2026-09-30",
  "version": "7.0-scan",
  "quick_test": false,
- "still_to_fetch": 1,
+ "still_to_fetch": 3,
  "data_max": 47,
  "data_reachable_max": 47,
  "funnel": [
   {
    "step": "Common stocks listed on Nasdaq or NYSE",
-   "stocks": 5574
+   "stocks": 5571
   },
   {
    "step": "Prices found (60+ trading days)",
-   "stocks": 5521
+   "stocks": 5511
   },
   {
    "step": "Price $3+",
-   "stocks": 4298
+   "stocks": 4282
   },
   {
    "step": "Trades $2M+ a day",
-   "stocks": 3272
+   "stocks": 3264
   },
   {
-   "step": "Company numbers on hand (1 still to fetch)",
-   "stocks": 3271
+   "step": "Company numbers on hand (3 still to fetch)",
+   "stocks": 3261
   },
   {
    "step": "Share count on hand (3 companies had none)",
-   "stocks": 3268
+   "stocks": 3258
   },
   {
    "step": "Market value $300M+",
-   "stocks": 3060
+   "stocks": 3046
   },
   {
    "step": "Not a bank, insurance carrier, REIT, SPAC or China/HK company",
-   "stocks": 2559
+   "stocks": 2546
   }
  ],
  "counts": {
-  "Near high": 1121,
-  "Fails data gates": 477,
-  "Ready for research": 426,
-  "Too far down": 346,
-  "Wait for price": 189
+  "Near high": 1117,
+  "Fails data gates": 468,
+  "Ready for research": 404,
+  "Too far down": 361,
+  "Wait for price": 196
  },
- "spy_price": 731.47998046875,
- "new_picks": 1
+ "spy_price": 734.4400024414062,
+ "new_picks": 14
 }

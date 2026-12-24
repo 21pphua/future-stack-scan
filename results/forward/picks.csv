@@ -577,3 +577,17 @@ date,ticker,status,data_score,price,spy_price,eps_rev_90d,ret_6m_pct,rs_weak
 2026-12-22,PFN,Ready for research,10,6.02,731.47998046875,,-12.37,False
 2026-12-22,AVRX,Ready for research,2,25.0,731.47998046875,,370.81,False
 2026-12-22,AVO,Ready for research,14,11.21,731.47998046875,-13.14,-4.27,False
+2026-12-23,AUPH,Ready for research,39,14.84,734.4400024414062,2.11,-20.3,False
+2026-12-23,QTWO,Ready for research,33,60.52,734.4400024414062,-0.55,34.4,False
+2026-12-23,JBL,Ready for research,26,302.65,734.4400024414062,31.07,-19.22,False
+2026-12-23,GME,Ready for research,25,21.4,734.4400024414062,-17.78,1.86,False
+2026-12-23,CWCO,Ready for research,25,24.93,734.4400024414062,,-14.27,False
+2026-12-23,CNR,Ready for research,24,79.72,734.4400024414062,-5.86,-1.37,False
+2026-12-23,HWKN,Ready for research,23,137.27,734.4400024414062,-10.43,-17.06,False
+2026-12-23,VTOL,Ready for research,21,39.78,734.4400024414062,-16.49,-3.33,False
+2026-12-23,GSBD,Ready for research,21,7.36,734.4400024414062,-6.0,-21.37,False
+2026-12-23,LEA,Ready for research,20,101.62,734.4400024414062,0.47,-26.48,True
+2026-12-23,M,Ready for research,20,18.24,734.4400024414062,-0.05,-29.03,True
+2026-12-23,SBR,Ready for research,20,61.68,734.4400024414062,,-14.82,False
+2026-12-23,RUSHA,Ready for research,19,43.86,734.4400024414062,-2.63,-10.18,False
+2026-12-23,PCN,Ready for research,13,10.14,734.4400024414062,,-13.92,False
