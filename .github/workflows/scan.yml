@@ -2,8 +2,8 @@ name: Scan the market
 
 on:
   schedule:
-    - cron: "20 22 * * 1-5"      # weekdays 22:20 UTC: 2:20 pm Pacific in winter, after the close
-    - cron: "20 23 * * 1-5"      # backup an hour later, in case GitHub runs the first one late or not at all
+    - cron: "40 7 * * 2-6"       # 07:40 UTC Tue-Sat: 11:40 pm Pacific the previous weekday, hours after the close
+    - cron: "40 8 * * 2-6"       # backup an hour later, in case GitHub runs the first one late or not at all
   workflow_dispatch:
     inputs:
       limit:
@@ -26,13 +26,14 @@ jobs:
     timeout-minutes: 120
     steps:
       - uses: actions/checkout@v4
-      - name: Skip a scheduled run when today's closes are already saved
+      - name: Skip a scheduled run when the last close is already saved
         id: fresh
         run: |
           saved=$(python3 -c "import json; s=json.load(open('results/latest/summary.json')); print('' if s.get('quick_test') else s['price_date'])" 2>/dev/null || true)
-          if [ "${{ github.event_name }}" = "schedule" ] && [ "$saved" = "$(TZ=America/New_York date +%F)" ]; then
+          last=$(TZ=America/New_York date -d yesterday +%F)
+          if [ "${{ github.event_name }}" = "schedule" ] && [ "$saved" = "$last" ]; then
             echo "done=true" >> "$GITHUB_OUTPUT"
-            echo "Today's closes ($saved) are already scanned. Nothing to do."
+            echo "The last close ($saved) is already scanned. Nothing to do."
           else
             echo "done=false" >> "$GITHUB_OUTPUT"
           fi
