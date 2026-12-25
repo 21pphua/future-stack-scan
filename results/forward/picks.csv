@@ -591,3 +591,17 @@ date,ticker,status,data_score,price,spy_price,eps_rev_90d,ret_6m_pct,rs_weak
 2026-12-23,SBR,Ready for research,20,61.68,734.4400024414062,,-14.82,False
 2026-12-23,RUSHA,Ready for research,19,43.86,734.4400024414062,-2.63,-10.18,False
 2026-12-23,PCN,Ready for research,13,10.14,734.4400024414062,,-13.92,False
+2026-12-25,JCAP,Ready for research,34,19.11,740.22998046875,3.89,-0.1,False
+2026-12-25,KTB,Ready for research,33,70.51,740.22998046875,2.2,-15.34,False
+2026-12-25,INNV,Ready for research,29,9.64,740.22998046875,13.25,-10.66,False
+2026-12-25,TROW,Ready for research,28,95.12,740.22998046875,0.4,-13.74,False
+2026-12-25,XP,Ready for research,25,16.78,740.22998046875,0.53,4.03,False
+2026-12-25,PHM,Ready for research,22,113.93,740.22998046875,-8.29,-17.21,False
+2026-12-25,HAFN,Ready for research,21,8.77,740.22998046875,,25.82,False
+2026-12-25,INGR,Ready for research,20,87.35,740.22998046875,-10.55,-10.41,False
+2026-12-25,CHI,Ready for research,19,10.21,740.22998046875,,-21.34,False
+2026-12-25,AGCO,Ready for research,17,100.16,740.22998046875,-2.32,-14.65,False
+2026-12-25,SLM,Ready for research,17,15.52,740.22998046875,-35.49,-39.02,True
+2026-12-25,BCSF,Ready for research,17,10.13,740.22998046875,-2.29,-17.44,False
+2026-12-25,PTY,Ready for research,13,10.36,740.22998046875,,-12.94,False
+2026-12-25,WDI,Ready for research,7,11.07,740.22998046875,,-17.88,False
