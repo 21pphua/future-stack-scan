@@ -1,6 +1,6 @@
 {
- "generated": "2026-12-25T15:25:18+00:00",
- "scan_date": "2026-12-25",
+ "generated": "2026-12-26T14:50:56+00:00",
+ "scan_date": "2026-12-26",
  "price_date": "2026-12-24",
  "price_date_newest": "2026-12-24",
  "price_date_oldest": "2026-12-24",
@@ -18,11 +18,11 @@
   },
   {
    "step": "Prices found (60+ trading days)",
-   "stocks": 5520
+   "stocks": 5523
   },
   {
    "step": "Price $3+",
-   "stocks": 4289
+   "stocks": 4288
   },
   {
    "step": "Trades $2M+ a day",
@@ -53,5 +53,5 @@
   "Wait for price": 181
  },
  "spy_price": 740.22998046875,
- "new_picks": 14
+ "new_picks": 0
 }
